@@ -78,46 +78,46 @@ export function ExploreDetailDialog({ children, prompt, isLoggedIn }: ExploreDet
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<div className="cursor-pointer h-full block w-full text-left" />}>
+      <DialogTrigger nativeButton={false} render={<div className="cursor-pointer h-full block w-full text-left" />}>
         {children}
       </DialogTrigger>
       <DialogContent closeButtonClassName="md:hidden" className="sm:max-w-[850px] w-[95vw] p-0 md:overflow-hidden overflow-y-auto max-h-[90vh] bg-white dark:bg-zinc-950 border-0 shadow-2xl flex flex-col">
         <div className={`flex flex-col ${prompt.signedUrls && prompt.signedUrls.length > 0 ? 'md:flex-row' : ''} md:h-[620px]`}>
-          
+
           {/* Images Section */}
           {prompt.signedUrls && prompt.signedUrls.length > 0 && (
             <div className="w-full md:w-1/2 bg-zinc-100 dark:bg-zinc-900 relative min-h-[250px] md:min-h-0 flex items-center justify-center overflow-hidden group">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img 
-                src={prompt.signedUrls[currentImageIndex]} 
-                alt={`${prompt.title || 'Prompt demo'} ${currentImageIndex + 1}`} 
-                className="w-full h-full object-cover" 
+              <img
+                src={prompt.signedUrls[currentImageIndex]}
+                alt={`${prompt.title || 'Prompt demo'} ${currentImageIndex + 1}`}
+                className="w-full h-full object-cover"
               />
-              
+
               {prompt.signedUrls.length > 1 && (
                 <>
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full h-8 w-8 backdrop-blur-sm transition-opacity border border-white/10"
                     onClick={(e) => { e.stopPropagation(); setCurrentImageIndex((prev) => (prev > 0 ? prev - 1 : prompt.signedUrls!.length - 1)) }}
                   >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
                   </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full h-8 w-8 backdrop-blur-sm transition-opacity border border-white/10"
                     onClick={(e) => { e.stopPropagation(); setCurrentImageIndex((prev) => (prev < prompt.signedUrls!.length - 1 ? prev + 1 : 0)) }}
                   >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
                   </Button>
-                  
+
                   <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-black/40 px-2.5 py-1.5 rounded-full backdrop-blur-sm border border-white/10">
                     {prompt.signedUrls.map((_, i) => (
-                      <div 
-                        key={i} 
-                        className={`w-1.5 h-1.5 rounded-full transition-all ${i === currentImageIndex ? 'bg-white w-3' : 'bg-white/50'}`} 
+                      <div
+                        key={i}
+                        className={`w-1.5 h-1.5 rounded-full transition-all ${i === currentImageIndex ? 'bg-white w-3' : 'bg-white/50'}`}
                       />
                     ))}
                   </div>
@@ -128,7 +128,7 @@ export function ExploreDetailDialog({ children, prompt, isLoggedIn }: ExploreDet
 
           {/* Details Section */}
           <div className={`w-full ${prompt.signedUrls && prompt.signedUrls.length > 0 ? 'md:w-1/2 border-l' : 'md:w-full'} flex flex-col h-full border-zinc-200 dark:border-zinc-800`}>
-            
+
             {/* Header */}
             <DialogHeader className="p-5 sm:p-6 border-b border-zinc-100 dark:border-zinc-800/80 flex-shrink-0 text-left">
               <div className="flex items-start justify-between gap-3">

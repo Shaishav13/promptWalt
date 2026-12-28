@@ -41,6 +41,12 @@ interface PromptDetailDialogProps {
   categories?: { id: string, name: string }[]
 }
 
+interface PromptVersion {
+  id: string
+  prompt_text: string
+  created_at: string
+}
+
 function getRelativeTime(dateString: string) {
   const diff = Date.now() - new Date(dateString).getTime()
   const days = Math.floor(diff / (1000 * 60 * 60 * 24))
@@ -60,12 +66,6 @@ export function PromptDetailDialog({ children, prompt, categories = [] }: Prompt
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSharing, setIsSharing] = useState(false)
   const [shareDialogOpen, setShareDialogOpen] = useState(false)
-interface PromptVersion {
-  id: string
-  prompt_text: string
-  created_at: string
-}
-
   const [categoryId, setCategoryId] = useState<string>(prompt.category_id || "")
   const [versions, setVersions] = useState<PromptVersion[]>([])
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
@@ -189,7 +189,7 @@ interface PromptVersion {
   return (
     <>
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={<div className="cursor-pointer h-full block w-full text-left" />}>
+      <DialogTrigger nativeButton={false} render={<div className="cursor-pointer h-full block w-full text-left" />}>
         {children}
       </DialogTrigger>
       <DialogContent closeButtonClassName="md:hidden" className="sm:max-w-[900px] w-[95vw] p-0 md:overflow-hidden overflow-y-auto max-h-[90vh] bg-white dark:bg-zinc-950 border-0 shadow-2xl flex flex-col">
