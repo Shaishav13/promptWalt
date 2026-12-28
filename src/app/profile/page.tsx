@@ -1,4 +1,4 @@
-import { createClient } from '@/utils/supabase/server'
+import { createClient, getCachedUser } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
 import { MobileSidebar } from '@/components/mobile-sidebar'
@@ -7,25 +7,20 @@ import { ProfileClient } from './profile-client'
 import Link from 'next/link'
 
 export default async function ProfilePage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getCachedUser()
   if (!user) redirect('/login')
 
-  const { count: totalPrompts } = await supabase
-    .from('prompts')
-    .select('*', { count: 'exact', head: true })
-    .eq('user_id', user.id)
+  const supabase = await createClient()
 
-  const { count: totalFavorites } = await supabase
-    .from('prompts')
-    .select('*', { count: 'exact', head: true })
-    .eq('user_id', user.id)
-    .eq('is_favorite', true)
+  const [promptsRes, favoritesRes, categoriesRes] = await Promise.all([
+    supabase.from('prompts').select('*', { count: 'exact', head: true }).eq('user_id', user.id),
+    supabase.from('prompts').select('*', { count: 'exact', head: true }).eq('user_id', user.id).eq('is_favorite', true),
+    supabase.from('categories').select('*', { count: 'exact', head: true }).eq('user_id', user.id),
+  ])
 
-  const { count: totalCategories } = await supabase
-    .from('categories')
-    .select('*', { count: 'exact', head: true })
-    .eq('user_id', user.id)
+  const totalPrompts = promptsRes.count
+  const totalFavorites = favoritesRes.count
+  const totalCategories = categoriesRes.count
 
   const displayName = user.user_metadata?.display_name || 'User'
   const memberSince = new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
@@ -60,14 +55,14 @@ export default async function ProfilePage() {
           </header>
 
           {/* Opaque App Content Shell */}
-          <div className="flex-1 bg-white dark:bg-[#0e0f11] rounded-tl-3xl border-t border-l border-white dark:border-white/5 flex flex-col overflow-hidden shadow-2xl shadow-slate-200 dark:shadow-2xl">
-            <div className="px-6 py-8 pb-4 shrink-0">
-              <h1 className="text-3xl font-bold font-sans tracking-tight text-zinc-900 dark:text-white mb-1">Profile</h1>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">View and update your personal details</p>
+          <div className="flex-1 bg-white dark:bg-[#0e0f11] rounded-tl-2xl sm:rounded-tl-3xl border-t border-l border-white dark:border-white/5 flex flex-col overflow-hidden shadow-2xl shadow-slate-200 dark:shadow-2xl">
+            <div className="px-4 sm:px-6 py-5 sm:py-8 pb-4 shrink-0">
+              <h1 className="text-2xl sm:text-3xl font-bold font-sans tracking-tight text-zinc-900 dark:text-white mb-1">Profile</h1>
+              <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">View and update your personal details</p>
             </div>
             
             <ScrollArea className="flex-1">
-              <div className="max-w-2xl mx-auto px-6 pb-12 space-y-4">
+              <div className="max-w-2xl mx-auto px-4 sm:px-6 pb-12 space-y-4">
                 <ProfileClient
                   initialName={displayName}
                   initialEmail={user.email || ''}

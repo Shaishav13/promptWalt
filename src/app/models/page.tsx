@@ -1,4 +1,4 @@
-import { createClient } from '@/utils/supabase/server'
+import { getCachedUser } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
 import { MobileSidebar } from '@/components/mobile-sidebar'
@@ -7,8 +7,7 @@ import { Box, Home } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 export default async function ModelsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getCachedUser()
   if (!user) redirect('/login')
 
   return (
@@ -40,13 +39,13 @@ export default async function ModelsPage() {
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto p-6 md:p-12 flex flex-col items-center justify-center text-center">
-            <div className="w-20 h-20 rounded-3xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center mb-8 border border-indigo-100 dark:border-indigo-500/20 shadow-sm">
-              <Box className="w-10 h-10 text-indigo-500" />
+          <main className="flex-1 overflow-y-auto p-5 sm:p-6 md:p-12 flex flex-col items-center justify-center text-center">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-sky-50 dark:bg-sky-500/10 flex items-center justify-center mb-6 sm:mb-8 border border-sky-100 dark:border-sky-500/20 shadow-sm">
+              <Box className="w-8 h-8 sm:w-10 sm:h-10 text-sky-600 dark:text-sky-400" />
             </div>
-            <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-4 text-zinc-900 dark:text-white">Model Management</h1>
-            <p className="text-lg text-zinc-600 dark:text-zinc-400 max-w-lg mb-8">
-              We're building a powerful new way to manage, compare, and fine-tune your AI models directly from your dashboard. Check back soon!
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight mb-3 sm:mb-4 text-zinc-900 dark:text-white">Model Management</h1>
+            <p className="text-sm sm:text-base md:text-lg text-zinc-600 dark:text-zinc-400 max-w-lg mb-8">
+              We&apos;re building a powerful new way to manage, compare, and fine-tune your AI models directly from your dashboard. Check back soon!
             </p>
             <Link href="/">
               <Button size="lg" className="rounded-full shadow-lg shadow-primary/20 hover:shadow-primary/30 hover:-translate-y-0.5 transition-all">

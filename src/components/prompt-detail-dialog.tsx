@@ -12,7 +12,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Copy, Check, MoreVertical, Edit, Trash, Loader2, Share, History, Lock, Globe } from 'lucide-react'
 import { toast } from 'sonner'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,10 +60,17 @@ export function PromptDetailDialog({ children, prompt, categories = [] }: Prompt
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSharing, setIsSharing] = useState(false)
   const [shareDialogOpen, setShareDialogOpen] = useState(false)
+interface PromptVersion {
+  id: string
+  prompt_text: string
+  created_at: string
+}
+
   const [categoryId, setCategoryId] = useState<string>(prompt.category_id || "")
-  const [versions, setVersions] = useState<any[]>([])
+  const [versions, setVersions] = useState<PromptVersion[]>([])
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const [visibility, setVisibility] = useState<string>(prompt.visibility || 'private')
+  const [prevPromptVisibility, setPrevPromptVisibility] = useState(prompt.visibility)
   const [isTogglingVisibility, setIsTogglingVisibility] = useState(false)
   const [editVisibility, setEditVisibility] = useState<'private' | 'public'>((prompt.visibility === 'public') ? 'public' : 'private')
   
@@ -72,17 +78,15 @@ export function PromptDetailDialog({ children, prompt, categories = [] }: Prompt
   const [usageCount, setUsageCount] = useState(prompt.usage_count || 0)
   const [lastUsed, setLastUsed] = useState(prompt.last_used_at || null)
 
-  useEffect(() => {
+  if (prompt.visibility !== prevPromptVisibility) {
+    setPrevPromptVisibility(prompt.visibility)
     if (prompt.visibility) {
       setVisibility(prompt.visibility)
       setEditVisibility(prompt.visibility === 'public' ? 'public' : 'private')
     }
-  }, [prompt.visibility])
+  }
 
   useEffect(() => {
-    if (open) {
-      setCurrentImageIndex(0)
-    }
     if (open && !isEditing) {
       getPromptVersions(prompt.id).then(res => {
         if (res.versions) {
@@ -91,6 +95,13 @@ export function PromptDetailDialog({ children, prompt, categories = [] }: Prompt
       })
     }
   }, [open, isEditing, prompt.id])
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      setCurrentImageIndex(0)
+    }
+    setOpen(nextOpen)
+  }
 
   const handleCopy = () => {
     navigator.clipboard.writeText(prompt.prompt_text)
@@ -146,8 +157,8 @@ export function PromptDetailDialog({ children, prompt, categories = [] }: Prompt
         toast.success("Prompt updated!")
         setIsEditing(false)
       }
-    } catch (err: any) {
-      toast.error(err.message || "An unexpected error occurred.")
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "An unexpected error occurred.")
     } finally {
       setIsSubmitting(false)
     }
@@ -177,8 +188,8 @@ export function PromptDetailDialog({ children, prompt, categories = [] }: Prompt
 
   return (
     <>
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<div className="cursor-pointer h-full block w-full text-left" />} {...{ nativeButton: false } as any}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger render={<div className="cursor-pointer h-full block w-full text-left" />}>
         {children}
       </DialogTrigger>
       <DialogContent closeButtonClassName="md:hidden" className="sm:max-w-[900px] w-[95vw] p-0 md:overflow-hidden overflow-y-auto max-h-[90vh] bg-white dark:bg-zinc-950 border-0 shadow-2xl flex flex-col">
@@ -226,8 +237,8 @@ export function PromptDetailDialog({ children, prompt, categories = [] }: Prompt
           )}
           
           {/* Details Section */}
-          <div className={`w-full ${prompt.signedUrls && prompt.signedUrls.length > 0 ? 'md:w-1/2 border-l' : 'md:w-full'} flex flex-col h-full border-zinc-200 dark:border-zinc-800`}>
-            <DialogHeader className="p-6 border-b border-zinc-100 dark:border-zinc-800 flex-shrink-0">
+          <div className={`w-full min-w-0 ${prompt.signedUrls && prompt.signedUrls.length > 0 ? 'md:w-1/2 md:border-l border-t md:border-t-0' : 'md:w-full'} flex flex-col h-full border-zinc-200 dark:border-zinc-800`}>
+            <DialogHeader className="p-4 sm:p-6 border-b border-zinc-100 dark:border-zinc-800 flex-shrink-0">
               <div className="flex justify-between items-start gap-4">
                 <div>
                   <DialogTitle className="text-xl text-left">{prompt.title || 'Untitled Prompt'}</DialogTitle>
@@ -281,7 +292,7 @@ export function PromptDetailDialog({ children, prompt, categories = [] }: Prompt
             
             {isEditing ? (
               <form id={`edit-form-${prompt.id}`} onSubmit={handleUpdate} className="flex-1 flex flex-col min-h-0">
-                <div className="flex-1 p-6 overflow-y-auto">
+                <div className="flex-1 p-4 sm:p-6 overflow-y-auto">
                   <div className="space-y-4">
                     <div>
                       <label className="text-sm font-semibold mb-2 block">Prompt Text</label>
@@ -292,7 +303,7 @@ export function PromptDetailDialog({ children, prompt, categories = [] }: Prompt
                         className="min-h-[150px]"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       <div>
                         <label className="text-sm font-semibold mb-2 block">Model Used (Optional)</label>
                         <Input name="model_used" defaultValue={prompt.model_used} />

@@ -1,8 +1,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { notFound } from 'next/navigation'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { Button } from '@/components/ui/button'
-import { Copy, MoreHorizontal, Download } from 'lucide-react'
+import { MoreHorizontal, Download } from 'lucide-react'
 import Link from 'next/link'
 import {
   DropdownMenu,
@@ -29,8 +28,10 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
     notFound()
   }
 
+  const typedShare = shareData as { id: string; prompt_id: string; is_active?: boolean | null; view_count?: number | null }
+
   // If the owner has disabled or revoked this specific link
-  if ((shareData as any).is_active === false) {
+  if (typedShare.is_active === false) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-[#090a0f] flex flex-col items-center justify-center p-6 text-center font-sans">
         <div className="max-w-md w-full bg-white dark:bg-zinc-900 p-8 rounded-2xl border border-zinc-200 dark:border-white/10 shadow-2xl backdrop-blur-xl">
@@ -59,10 +60,10 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
       await supabase
         .from('shares')
         .update({
-          view_count: ((shareData as any).view_count || 0) + 1,
+          view_count: (typedShare.view_count || 0) + 1,
           last_viewed_at: new Date().toISOString()
         })
-        .eq('id', shareData.id)
+        .eq('id', typedShare.id)
     }
 
     const { revalidatePath } = await import('next/cache')
@@ -93,20 +94,20 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex flex-col items-center py-12 px-4">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex flex-col items-center py-6 sm:py-12 px-3 sm:px-4">
       <div className="w-full max-w-4xl bg-white dark:bg-zinc-900 rounded-xl shadow-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800">
 
         {/* Header */}
-        <div className="p-6 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold">{prompt.title || 'Untitled Prompt'}</h1>
-            <div className="mt-2 text-sm text-zinc-500">
+        <div className="p-4 sm:p-6 border-b border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold break-words">{prompt.title || 'Untitled Prompt'}</h1>
+            <div className="mt-1 sm:mt-2 text-xs sm:text-sm text-zinc-500">
               Shared via <Link href="/" className="font-semibold text-primary">PromptWalt</Link>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
             {prompt.model_used && (
-              <span className="px-3 py-1 bg-zinc-100 dark:bg-zinc-800 rounded-md text-sm font-medium">
+              <span className="px-2.5 sm:px-3 py-1 bg-zinc-100 dark:bg-zinc-800 rounded-md text-xs sm:text-sm font-medium">
                 {prompt.model_used}
               </span>
             )}

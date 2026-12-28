@@ -10,7 +10,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Copy, Check, BookmarkPlus, Loader2, Globe, Sparkles } from 'lucide-react'
+import { Copy, Check, BookmarkPlus, Loader2, Globe } from 'lucide-react'
 import { toast } from 'sonner'
 import { clonePublicPrompt, logPromptUsage } from '@/app/actions'
 import { useRouter } from 'next/navigation'
@@ -69,8 +69,8 @@ export function ExploreDetailDialog({ children, prompt, isLoggedIn }: ExploreDet
       } else {
         toast.success(`"${prompt.title || 'Prompt'}" saved to your private vault!`)
       }
-    } catch (err: any) {
-      toast.error(err.message || "Failed to save prompt.")
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to save prompt.")
     } finally {
       setIsSaving(false)
     }
@@ -78,7 +78,7 @@ export function ExploreDetailDialog({ children, prompt, isLoggedIn }: ExploreDet
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<div className="cursor-pointer h-full block w-full text-left" />} {...{ nativeButton: false } as any}>
+      <DialogTrigger render={<div className="cursor-pointer h-full block w-full text-left" />}>
         {children}
       </DialogTrigger>
       <DialogContent closeButtonClassName="md:hidden" className="sm:max-w-[850px] w-[95vw] p-0 md:overflow-hidden overflow-y-auto max-h-[90vh] bg-white dark:bg-zinc-950 border-0 shadow-2xl flex flex-col">
@@ -200,23 +200,23 @@ export function ExploreDetailDialog({ children, prompt, isLoggedIn }: ExploreDet
             </div>
 
             {/* Footer Actions */}
-            <div className="p-4 sm:p-5 border-t border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-[#0c0d12] flex items-center justify-between gap-3 shrink-0">
+            <div className="p-4 sm:p-5 border-t border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-[#0c0d12] flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shrink-0">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleCopy}
-                className="gap-2 h-10 px-4 text-xs font-medium rounded-lg"
+                className="w-full sm:w-auto gap-2 h-9 sm:h-10 px-4 text-xs font-medium rounded-lg"
               >
                 {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
                 <span>{copied ? 'Copied' : 'Copy Prompt'}</span>
               </Button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 <Button
                   size="sm"
                   onClick={handleSaveToVault}
                   disabled={isSaving}
-                  className="gap-2 h-10 px-4 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/20"
+                  className="flex-1 sm:flex-initial gap-2 h-9 sm:h-10 px-4 text-xs font-medium rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 shadow-sm"
                 >
                   {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <BookmarkPlus className="w-4 h-4" />}
                   <span>Save to My Vault</span>
@@ -225,7 +225,7 @@ export function ExploreDetailDialog({ children, prompt, isLoggedIn }: ExploreDet
                   variant="ghost"
                   size="sm"
                   onClick={() => setOpen(false)}
-                  className="h-10 px-3 text-xs"
+                  className="h-9 sm:h-10 px-3 text-xs shrink-0"
                 >
                   Close
                 </Button>

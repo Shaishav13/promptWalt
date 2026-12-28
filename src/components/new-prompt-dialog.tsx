@@ -54,28 +54,32 @@ export function NewPromptDialog({
     try {
       const formElement = e.currentTarget
       const formData = new FormData(formElement)
-      const imageFiles = formData.getAll('images') as File[]
+      const imageFiles = (formData.getAll('images') as File[]).filter(f => f && f.size > 0)
       
-      const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error("You must be logged in to upload images.")
+      let uploadedPaths: string[] = []
+      if (imageFiles.length > 0) {
+        const supabase = createClient()
+        const { data: { session } } = await supabase.auth.getSession()
+        const userId = session?.user?.id || (await supabase.auth.getUser()).data.user?.id
+        if (!userId) throw new Error("You must be logged in to upload images.")
 
-      const uploadedPaths: string[] = []
-      
-      for (const file of imageFiles) {
-        if (file && file.size > 0) {
-          const fileExt = file.name.split('.').pop()
-          const fileName = `${safeRandomUUID()}.${fileExt}`
-          const filePath = `${user.id}/${fileName}`
+        uploadedPaths = await Promise.all(
+          imageFiles.map(async (file) => {
+            const fileExt = file.name.split('.').pop() || 'png'
+            const fileName = `${safeRandomUUID()}.${fileExt}`
+            const filePath = `${userId}/${fileName}`
 
-          const { error: uploadError } = await supabase.storage
-            .from('prompt-images')
-            .upload(filePath, file, { contentType: file.type })
+            const { error: uploadError } = await supabase.storage
+              .from('prompt-images')
+              .upload(filePath, file, {
+                contentType: file.type,
+                cacheControl: '31536000',
+              })
 
-          if (uploadError) throw new Error(`Failed to upload ${file.name}: ${uploadError.message}`)
-          
-          uploadedPaths.push(filePath)
-        }
+            if (uploadError) throw new Error(`Failed to upload ${file.name}: ${uploadError.message}`)
+            return filePath
+          })
+        )
       }
 
       // Remove the large files from formData so we don't hit Vercel payload limits
@@ -96,8 +100,8 @@ export function NewPromptDialog({
         setOpen(false)
         formElement.reset()
       }
-    } catch (err: any) {
-      toast.error(err.message || "An unexpected error occurred.")
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "An unexpected error occurred.")
     } finally {
       setIsSubmitting(false)
     }
@@ -114,7 +118,7 @@ export function NewPromptDialog({
           <DialogHeader className="shrink-0">
             <DialogTitle>Add New Prompt</DialogTitle>
             <DialogDescription>
-              Save a new prompt to your library. We'll automatically generate a title for you.
+              Save a new prompt to your library. We&apos;ll automatically generate a title for you.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -183,7 +187,7 @@ export function NewPromptDialog({
               </div>
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="model_used">Model (Optional)</Label>
                 <Input id="model_used" name="model_used" placeholder="e.g. Midjourney v6" />
@@ -214,39 +218,47 @@ export function NewPromptDialog({
             {/* Visibility Selector */}
             <div className="grid gap-2 pt-1 border-t border-zinc-100 dark:border-white/5">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Visibility & Explore</Label>
+                <Label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Visibility &amp; Explore</Label>
                 <span className="text-[10px] text-zinc-400 font-mono">By default: Private</span>
               </div>
               <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 dark:bg-white/5 rounded-xl border border-zinc-200 dark:border-white/10">
                 <button
                   type="button"
                   onClick={() => setVisibility('private')}
-                  className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium transition-all ${
+                  className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2.5 sm:px-3 rounded-lg text-xs font-medium transition-all ${
                     visibility === 'private'
                       ? 'bg-white dark:bg-[#1a1b23] text-zinc-900 dark:text-white shadow-sm border border-zinc-200/50 dark:border-white/10'
                       : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-300'
                   }`}
                 >
-                  <Lock className={`w-3.5 h-3.5 ${visibility === 'private' ? 'text-amber-500' : ''}`} />
+                  <Lock className={`w-3.5 h-3.5 shrink-0 ${visibility === 'private' ? 'text-amber-500' : ''}`} />
                   <span>Private</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setVisibility('public')}
-                  className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium transition-all ${
+                  className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2.5 sm:px-3 rounded-lg text-xs font-medium transition-all ${
                     visibility === 'public'
                       ? 'bg-white dark:bg-[#1a1b23] text-blue-600 dark:text-blue-400 shadow-sm border border-blue-500/30 font-semibold'
                       : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-300'
                   }`}
                 >
-                  <Globe className={`w-3.5 h-3.5 ${visibility === 'public' ? 'text-blue-500' : ''}`} />
-                  <span>Public in Explore</span>
+                  <Globe className={`w-3.5 h-3.5 shrink-0 ${visibility === 'public' ? 'text-blue-500' : ''}`} />
+                  <span className="truncate">Public in Explore</span>
                 </button>
               </div>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug">
-                {visibility === 'private'
-                  ? '🔒 Private: Only you can view or use this prompt.'
-                  : '🌐 Public: Anyone in the community can view, copy, and save this prompt on the Explore page.'}
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug flex items-start gap-1.5">
+                {visibility === 'private' ? (
+                  <>
+                    <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                    <span>Private: Only you can view or use this prompt.</span>
+                  </>
+                ) : (
+                  <>
+                    <Globe className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
+                    <span>Public: Anyone in the community can view, copy, and save this prompt on the Explore page.</span>
+                  </>
+                )}
               </p>
             </div>
           </div>

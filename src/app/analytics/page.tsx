@@ -1,4 +1,4 @@
-import { createClient } from '@/utils/supabase/server'
+import { createClient, getCachedUser, getCachedCategories } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
 import { MobileSidebar } from '@/components/mobile-sidebar'
@@ -6,30 +6,28 @@ import Link from 'next/link'
 import { AnalyticsClient } from './analytics-client'
 
 export default async function AnalyticsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getCachedUser()
   if (!user) redirect('/login')
 
-  // Fetch prompts
-  const { data: prompts } = await supabase
-    .from('prompts')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
+  const supabase = await createClient()
 
-  // Fetch categories
-  const { data: categories } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('name')
+  // Fetch prompts, categories, and shares in parallel with minimal columns
+  const [promptsRes, categories, sharesRes] = await Promise.all([
+    supabase
+      .from('prompts')
+      .select('id, title, prompt_text, model_used, tags, usage_count, last_used_at, visibility, created_at, category_id, is_favorite')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false }),
+    getCachedCategories(user.id),
+    supabase
+      .from('shares')
+      .select('id, prompt_id, share_token, is_active, view_count, created_at, last_viewed_at')
+      .eq('shared_by', user.id)
+      .order('created_at', { ascending: false })
+  ])
 
-  // Fetch shares created by user
-  const { data: shares } = await supabase
-    .from('shares')
-    .select('*')
-    .eq('shared_by', user.id)
-    .order('created_at', { ascending: false })
+  const prompts = promptsRes.data
+  const shares = sharesRes.data
 
   return (
     <div className="flex h-screen overflow-hidden text-zinc-900 font-sans bg-slate-100 dark:text-zinc-100 dark:bg-[#090a0f] relative">

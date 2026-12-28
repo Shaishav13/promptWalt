@@ -1,4 +1,4 @@
-import { createClient } from '@/utils/supabase/server'
+import { getCachedUser, getCachedCategories } from '@/utils/supabase/server'
 import { logout } from '@/app/actions'
 import { Button } from '@/components/ui/button'
 import { LogOut, Home, SquarePen, Box, BarChart2, Settings, Compass } from 'lucide-react'
@@ -8,15 +8,10 @@ import Link from 'next/link'
 import Image from 'next/image'
 
 export async function Sidebar({ activeCategoryId, isFavoritesView, activePath = '/' }: { activeCategoryId?: string, isFavoritesView?: boolean, activePath?: string }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getCachedUser()
   if (!user) return null
 
-  const { data: categories } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('name')
+  const categories = await getCachedCategories(user.id)
 
   return (
     <aside className="hidden w-[240px] lg:w-[260px] flex-col bg-transparent text-zinc-600 dark:text-zinc-400 md:flex flex-shrink-0 z-10">

@@ -47,7 +47,7 @@ export async function createPrompt(formData: FormData) {
 
   const demo_image_urls = imagePaths
 
-  const tags = tagsString ? tagsString.split(',').map(t => t.trim()) : []
+  const tags = tagsString ? tagsString.split(',').map(t => t.trim()).filter(Boolean) : []
 
   const authorName = user.user_metadata?.display_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Community Creator'
   const authorAvatar = user.user_metadata?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email || user.id}`
@@ -85,7 +85,9 @@ export async function createPrompt(formData: FormData) {
 
   const { revalidatePath } = await import('next/cache')
   revalidatePath('/')
-  revalidatePath('/explore')
+  if (visibility === 'public') {
+    revalidatePath('/explore')
+  }
   
   return { success: true }
 }
@@ -101,9 +103,9 @@ export async function updatePrompt(id: string, formData: FormData) {
   const categoryId = formData.get('category_id') as string || null
   const visibilityInput = formData.get('visibility') as string
 
-  const tags = tagsString ? tagsString.split(',').map(t => t.trim()) : []
+  const tags = tagsString ? tagsString.split(',').map(t => t.trim()).filter(Boolean) : []
 
-  // 1. Fetch current prompt to check if text changed
+  // 1. Fetch current prompt to check if text or visibility changed
   const { data: currentPrompt } = await supabase
     .from('prompts')
     .select('prompt_text, visibility')
@@ -111,18 +113,10 @@ export async function updatePrompt(id: string, formData: FormData) {
     .eq('user_id', user.id)
     .single()
 
-  if (currentPrompt && currentPrompt.prompt_text !== promptText) {
-    // 2. Save the old version to history
-    await supabase.from('prompt_versions').insert({
-      prompt_id: id,
-      prompt_text: currentPrompt.prompt_text
-    })
-  }
-
   const authorName = user.user_metadata?.display_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Community Creator'
   const authorAvatar = user.user_metadata?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email || user.id}`
 
-  const updatePayload: any = {
+  const updatePayload: Record<string, unknown> = {
     prompt_text: promptText,
     model_used: modelUsed,
     category_id: categoryId,
@@ -137,7 +131,17 @@ export async function updatePrompt(id: string, formData: FormData) {
     }
   }
 
-  let { error: updateError } = await supabase.from('prompts').update(updatePayload).eq('id', id).eq('user_id', user.id)
+  // Run version snapshot & prompt update in parallel when prompt text changed
+  const updatePromise = supabase.from('prompts').update(updatePayload).eq('id', id).eq('user_id', user.id)
+  const versionPromise = currentPrompt && currentPrompt.prompt_text !== promptText
+    ? supabase.from('prompt_versions').insert({
+        prompt_id: id,
+        prompt_text: currentPrompt.prompt_text
+      })
+    : Promise.resolve({ error: null })
+
+  const [{ error: initialUpdateError }] = await Promise.all([updatePromise, versionPromise])
+  let updateError = initialUpdateError
 
   if (updateError && (updateError.message?.includes('author_name') || updateError.message?.includes('column'))) {
     delete updatePayload.author_name
@@ -152,7 +156,9 @@ export async function updatePrompt(id: string, formData: FormData) {
 
   const { revalidatePath } = await import('next/cache')
   revalidatePath('/')
-  revalidatePath('/explore')
+  if (visibilityInput === 'public' || currentPrompt?.visibility === 'public') {
+    revalidatePath('/explore')
+  }
   return { success: true }
 }
 
@@ -174,7 +180,7 @@ export async function togglePromptVisibility(promptId: string, targetVisibility?
   const authorName = user.user_metadata?.display_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Community Creator'
   const authorAvatar = user.user_metadata?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email || user.id}`
 
-  const updateData: any = { visibility: newVisibility }
+  const updateData: Record<string, unknown> = { visibility: newVisibility }
   if (newVisibility === 'public') {
     updateData.author_name = authorName
     updateData.author_avatar = authorAvatar
@@ -295,8 +301,8 @@ export async function createShareLink(promptId: string, includeImages: boolean =
 
     if (existingShares && existingShares.length > 0) {
       // Find matching share that isn't explicitly inactive
-      const activeShares = existingShares.filter((s: any) => s.is_active !== false)
-      const match = activeShares.find((s: any) => includeImages ? !s.share_token.endsWith('-noimg') : s.share_token.endsWith('-noimg'))
+      const activeShares = existingShares.filter((s: { is_active?: boolean | null; share_token: string }) => s.is_active !== false)
+      const match = activeShares.find((s: { share_token: string }) => includeImages ? !s.share_token.endsWith('-noimg') : s.share_token.endsWith('-noimg'))
       if (match) {
         return { token: match.share_token }
       }
@@ -383,7 +389,7 @@ export async function disableShareLink(shareId: string) {
     .eq('prompt_id', share.prompt_id)
     .neq('id', share.id)
 
-  const hasRemainingActive = otherShares && otherShares.some((s: any) => s.is_active !== false)
+  const hasRemainingActive = otherShares && otherShares.some((s: { is_active?: boolean | null }) => s.is_active !== false)
   if (!hasRemainingActive) {
     await supabase.from('prompts').update({ visibility: 'private' }).eq('id', share.prompt_id).eq('user_id', user.id)
   }
@@ -401,7 +407,7 @@ export async function updateProfile(formData: FormData) {
   const avatarUrl = formData.get('avatar_url') as string
   if (!name || !email) return { error: 'Name and email are required' }
 
-  const updateData: any = { display_name: name }
+  const updateData: Record<string, string> = { display_name: name }
   if (avatarUrl) {
     updateData.avatar_url = avatarUrl
   }
@@ -565,4 +571,111 @@ export async function deleteAccount(formData: FormData) {
   await supabase.auth.signOut()
 
   return { success: true }
+}
+
+const PROMPT_LIST_COLUMNS = 'id, title, prompt_text, model_used, tags, demo_image_urls, is_favorite, visibility, category_id, created_at, usage_count, last_used_at'
+const EXPLORE_LIST_COLUMNS = 'id, title, prompt_text, model_used, tags, demo_image_urls, visibility, created_at, usage_count, author_name, author_avatar'
+
+export async function fetchWorkspacePrompts(options: {
+  offset: number
+  limit?: number
+  categoryId?: string
+  searchQuery?: string
+  modelFilter?: string
+  tagFilter?: string
+  favoritesFilter?: boolean
+  sortMode?: string
+}) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated', prompts: [] }
+
+  const limit = options.limit ?? 24
+  let query = supabase
+    .from('prompts')
+    .select(PROMPT_LIST_COLUMNS)
+    .eq('user_id', user.id)
+
+  if (options.categoryId) query = query.eq('category_id', options.categoryId)
+  if (options.modelFilter) query = query.eq('model_used', options.modelFilter)
+  if (options.tagFilter) query = query.contains('tags', [options.tagFilter])
+  if (options.favoritesFilter) query = query.eq('is_favorite', true)
+  if (options.searchQuery) {
+    query = query.or(`title.ilike.%${options.searchQuery}%,prompt_text.ilike.%${options.searchQuery}%`)
+  }
+
+  if (options.sortMode === 'oldest') {
+    query = query.order('created_at', { ascending: true })
+  } else if (options.sortMode === 'popular') {
+    query = query.order('usage_count', { ascending: false })
+  } else if (options.sortMode === 'az') {
+    query = query.order('title', { ascending: true })
+  } else {
+    query = query.order('created_at', { ascending: false })
+  }
+
+  const { data: prompts, error } = await query.range(options.offset, options.offset + limit - 1)
+  if (error) return { error: error.message, prompts: [] }
+
+  const promptsWithUrls = (prompts || []).map((prompt) => {
+    const signedUrls: string[] = []
+    if (prompt.demo_image_urls && prompt.demo_image_urls.length > 0) {
+      for (const url of prompt.demo_image_urls) {
+        const { data } = supabase.storage.from('prompt-images').getPublicUrl(url)
+        if (data?.publicUrl) signedUrls.push(data.publicUrl)
+      }
+    }
+    return { ...prompt, signedUrls }
+  })
+
+  return { prompts: promptsWithUrls }
+}
+
+export async function fetchExplorePrompts(options: {
+  offset: number
+  limit?: number
+  searchQuery?: string
+  modelFilter?: string
+  tagFilter?: string
+  sortMode?: string
+}) {
+  const supabase = await createClient()
+  const limit = options.limit ?? 24
+
+  let query = supabase
+    .from('prompts')
+    .select(EXPLORE_LIST_COLUMNS)
+    .eq('visibility', 'public')
+
+  if (options.modelFilter && options.modelFilter !== 'all') query = query.eq('model_used', options.modelFilter)
+  if (options.tagFilter && options.tagFilter !== 'all') query = query.contains('tags', [options.tagFilter])
+  if (options.searchQuery) {
+    query = query.or(`title.ilike.%${options.searchQuery}%,prompt_text.ilike.%${options.searchQuery}%`)
+  }
+
+  if (options.sortMode === 'oldest') {
+    query = query.order('created_at', { ascending: true })
+  } else if (options.sortMode === 'popular') {
+    query = query.order('usage_count', { ascending: false })
+  } else if (options.sortMode === 'az') {
+    query = query.order('title', { ascending: true })
+  } else {
+    query = query.order('created_at', { ascending: false })
+  }
+
+  const { data: prompts, error } = await query.range(options.offset, options.offset + limit - 1)
+  if (error) return { error: error.message, prompts: [] }
+
+  const promptsWithUrls = (prompts || []).map((prompt) => {
+    const signedUrls: string[] = []
+    if (prompt.demo_image_urls && prompt.demo_image_urls.length > 0) {
+      for (const url of prompt.demo_image_urls) {
+        const { data } = supabase.storage.from('prompt-images').getPublicUrl(url)
+        if (data?.publicUrl) signedUrls.push(data.publicUrl)
+      }
+    }
+    return { ...prompt, signedUrls }
+  })
+
+  return { prompts: promptsWithUrls }
 }

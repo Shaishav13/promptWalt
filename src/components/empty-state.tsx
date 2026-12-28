@@ -1,8 +1,7 @@
-import { Sparkles, Plus, Image as ImageIcon, Copy, ArrowRight } from 'lucide-react'
+import { Sparkles, Image as ImageIcon, Copy, ArrowRight } from 'lucide-react'
 import { NewPromptDialog } from '@/components/new-prompt-dialog'
-import { Button } from '@/components/ui/button'
 
-export function EmptyState({ categories }: { categories: any[] }) {
+export function EmptyState({ categories }: { categories: { id: string; name: string }[] }) {
   return (
     <div className="w-full max-w-5xl mx-auto mt-8 md:mt-16 animate-in fade-in zoom-in-95 duration-700">
       <div className="text-center mb-12">
@@ -11,17 +10,17 @@ export function EmptyState({ categories }: { categories: any[] }) {
         </div>
         <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">Welcome to your Prompt Vault</h2>
         <p className="text-zinc-500 dark:text-zinc-400 text-lg max-w-2xl mx-auto">
-          You haven't saved any prompts yet. PromptWalt helps you organize, discover, and reuse your best AI interactions.
+          You haven&apos;t saved any prompts yet. PromptWalt helps you organize, discover, and reuse your best AI interactions.
         </p>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-12 items-center bg-white dark:bg-zinc-900/50 p-8 rounded-3xl border border-zinc-200 dark:border-zinc-800 shadow-xl shadow-black/5">
+      <div className="grid md:grid-cols-2 gap-8 sm:gap-12 items-center bg-white dark:bg-zinc-900/50 p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-zinc-200 dark:border-zinc-800 shadow-xl shadow-black/5">
         <div className="space-y-6">
           <h3 className="text-xl font-semibold">What makes a great entry?</h3>
           <ul className="space-y-4 text-sm text-zinc-600 dark:text-zinc-400">
             <li className="flex gap-3">
               <div className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 flex items-center justify-center shrink-0">1</div>
-              <div><strong>Clear Title & Tags:</strong> Make it easily searchable later (e.g. "React Component Expert" with tag "Coding").</div>
+              <div><strong>Clear Title &amp; Tags:</strong> Make it easily searchable later (e.g. &ldquo;React Component Expert&rdquo; with tag &ldquo;Coding&rdquo;).</div>
             </li>
             <li className="flex gap-3">
               <div className="w-6 h-6 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center shrink-0">2</div>
@@ -43,11 +42,11 @@ export function EmptyState({ categories }: { categories: any[] }) {
         </div>
 
         {/* Fake Prompt Card showing an ideal state */}
-        <div className="relative mx-auto w-full max-w-sm transform rotate-2 hover:rotate-0 transition-transform duration-500">
-          <div className="absolute -inset-1 bg-gradient-to-r from-primary to-blue-500 rounded-[24px] blur opacity-20"></div>
+        <div className="relative mx-auto w-full max-w-sm transform md:rotate-2 hover:rotate-0 transition-transform duration-500">
+          <div className="absolute -inset-1 bg-gradient-to-r from-emerald-500/30 to-sky-500/30 rounded-[24px] blur opacity-20"></div>
           <div className="relative bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
             <div className="aspect-[4/3] bg-zinc-100 dark:bg-zinc-900 relative flex items-center justify-center overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 mix-blend-overlay"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/15 to-sky-500/15 mix-blend-overlay"></div>
               <ImageIcon className="w-12 h-12 text-zinc-300 dark:text-zinc-700" />
               <div className="absolute top-3 right-3 px-2 py-1 bg-black/50 backdrop-blur-md rounded text-[10px] text-white font-medium">GPT-4</div>
             </div>

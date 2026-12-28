@@ -44,12 +44,9 @@ export function ProfileClient({ initialName, initialEmail, memberSince, totalPro
     `https://api.dicebear.com/7.x/fun-emoji/svg?seed=${email}`,
   ]
 
-  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [isSavingPassword, setIsSavingPassword] = useState(false)
-
-  const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) || 'U'
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault()
@@ -88,7 +85,6 @@ export function ProfileClient({ initialName, initialEmail, memberSince, totalPro
       toast.error(res.error)
     } else {
       toast.success('Password updated successfully.')
-      setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
       setActiveSection(null)
@@ -98,9 +94,9 @@ export function ProfileClient({ initialName, initialEmail, memberSince, totalPro
   return (
     <>
       {/* Avatar + Identity */}
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6">
-        <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-white text-xl font-bold shrink-0 select-none overflow-hidden border-2 border-white dark:border-zinc-800 shadow-sm">
+      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-6">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-gradient-to-br from-slate-700 to-zinc-900 text-white text-lg sm:text-xl font-bold shrink-0 select-none overflow-hidden border-2 border-white dark:border-zinc-800 shadow-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
           </div>
@@ -230,18 +226,18 @@ export function ProfileClient({ initialName, initialEmail, memberSince, totalPro
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 xs:grid-cols-3 sm:grid-cols-3 gap-2.5 sm:gap-3">
         {[
-          { label: 'Total Prompts', value: totalPrompts, icon: BookMarked, color: 'text-blue-500', bg: 'bg-blue-50 dark:bg-blue-500/10', href: '/' },
-          { label: 'Favorites', value: totalFavorites, icon: Star, color: 'text-yellow-500', bg: 'bg-yellow-50 dark:bg-yellow-500/10', href: '/?favorites' },
-          { label: 'Categories', value: totalCategories, icon: Layers, color: 'text-purple-500', bg: 'bg-purple-50 dark:bg-purple-500/10', href: null },
+          { label: 'Total Prompts', value: totalPrompts, icon: BookMarked, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-50 dark:bg-sky-500/10', href: '/' },
+          { label: 'Favorites', value: totalFavorites, icon: Star, color: 'text-amber-500', bg: 'bg-amber-50 dark:bg-amber-500/10', href: '/?favorites' },
+          { label: 'Categories', value: totalCategories, icon: Layers, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-500/10', href: null },
         ].map(({ label, value, icon: Icon, color, bg, href }) => {
           const card = (
-            <div className={`rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 ${href ? 'hover:bg-zinc-50 dark:hover:bg-zinc-800/60 transition-colors cursor-pointer' : ''}`}>
-              <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${bg} mb-3`}>
+            <div className={`rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 sm:p-4 ${href ? 'hover:bg-zinc-50 dark:hover:bg-zinc-800/60 transition-colors cursor-pointer' : ''}`}>
+              <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${bg} mb-2.5 sm:mb-3`}>
                 <Icon className={`h-4 w-4 ${color}`} />
               </div>
-              <p className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{value}</p>
+              <p className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-100">{value}</p>
               <p className="text-xs text-zinc-400 mt-0.5">{label}</p>
             </div>
           )

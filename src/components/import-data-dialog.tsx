@@ -133,7 +133,7 @@ export function ImportDataDialog() {
         </div>
 
         {prompts.length === 0 ? (
-          <div className="p-12 flex flex-col items-center justify-center text-center">
+          <div className="p-6 sm:p-12 flex flex-col items-center justify-center text-center">
             <input
               type="file"
               accept=".json"
@@ -163,14 +163,14 @@ export function ImportDataDialog() {
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-between px-6 py-2 bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800 text-sm font-medium">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-2 bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800 text-xs sm:text-sm font-medium">
               <span>{prompts.filter(p => p.selected).length} Selected</span>
-              <div className="flex gap-4">
+              <div className="flex gap-3 sm:gap-4">
                 <button onClick={() => setPrompts(prompts.map(p => ({ ...p, selected: true })))} className="text-primary hover:underline">Select All</button>
                 <button onClick={() => setPrompts(prompts.map(p => ({ ...p, selected: false })))} className="text-zinc-500 hover:underline">Deselect All</button>
               </div>
             </div>
-            <ScrollArea className="flex-1 p-6">
+            <ScrollArea className="flex-1 p-4 sm:p-6">
               <div className="space-y-3">
                 {prompts.map((p) => (
                   <div 
